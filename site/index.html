@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="OpenLens is a desktop OSINT workspace for searching usernames, emails, and phone numbers across public sources.">
+<title>OpenLens</title>
+<link rel="icon" href="openlens.png">
+<link rel="preload" href="bz-ambient.ogg" as="audio">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<audio id="bg-audio" src="bz-ambient.ogg" autoplay loop preload="auto"></audio>
+<header class="nav">
+  <a class="brand" href="#top">
+    <img src="openlens.png" alt="">
+    <span>OpenLens</span>
+  </a>
+  <nav aria-label="Main navigation">
+    <a href="#features">Features</a>
+    <a href="#sources">Sources</a>
+    <a href="#privacy">Privacy</a>
+    <a href="#download">Download</a>
+    <a href="terms.html">Terms</a>
+  </nav>
+  <button class="sound-toggle is-on" id="sound-toggle" type="button" aria-label="Toggle background audio" aria-pressed="true">
+    <span class="sound-icon" aria-hidden="true"></span><span class="sound-label">Sound on</span>
+  </button>
+  <a class="nav-cta" href="#download">Get the app</a>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <h1>Skip the fee. Search for free.</h1>
+      <p class="lede">
+        Too many OSINT tools lock the basics behind a subscription. OpenLens doesn't.
+        Search a username, email, or phone number across public sources and follow new
+        leads up to three layers deep, with profiles, photos, locations, and links
+        collected for you.
+      </p>
+      <div class="actions">
+        <a class="button primary" href="#download">Get OpenLens</a>
+        <a class="button" href="#how">How it works</a>
+      </div>
+      <p class="small"><strong>No account to make, no fee to take.</strong></p>
+    </div>
+
+    <div class="hero-visual">
+      <iframe src="graph-animation.html" title="OpenLens graph animation" aria-label="Animated OpenLens node graph" scrolling="no"></iframe>
+    </div>
+  </section>
+
+  <section class="wrap section" id="features">
+    <p class="eyebrow">What it does</p>
+    <h2>One query, many public leads.</h2>
+    <div class="feature-grid">
+      <article>
+        <h3>Wide username sweep</h3>
+        <p>
+          Checks bundled WhatsMyName modules in bounded batches. Profile pages are enriched
+          from OpenGraph, Twitter card, and JSON-LD metadata: avatar, display name, bio,
+          location, follower counts, and dates.
+        </p>
+      </article>
+      <article>
+        <h3>Email and phone checks</h3>
+        <p>
+          Email probes use nonsense-email baselines to downgrade noisy results. Gravatar adds
+          profile data. Email prefixes and phone numbers become username leads. Phone results
+          include region hints and existence probes, not identity proof.
+        </p>
+      </article>
+      <article>
+        <h3>Deep Search</h3>
+        <p>
+          Extracts profile links, mentions, emails, phones, websites, and former usernames
+          from every hit. New queries run up to three layers deep, with each result stamped
+          with where it came from.
+        </p>
+      </article>
+      <article>
+        <h3>Enrichment hooks</h3>
+        <p>
+          A profile website triggers an RDAP lookup. An avatar can trigger a reverse image
+          search. Platform domains are filtered so common CDN and social hosts do not flood
+          the results.
+        </p>
+      </article>
+      <article>
+        <h3>Identity grouping</h3>
+        <p>
+          Profiles are grouped by shared email, avatar hash, website, bio, name and location,
+          former handle, and handle overlap. Labels stay Low, Medium, or High. A group is a
+          lead, not a verdict.
+        </p>
+      </article>
+      <article>
+        <h3>Node workspace</h3>
+        <p>
+          The desktop app is a black node canvas with dot grid, pan, zoom, draggable nodes,
+          and curved edges. Possible Locations and Final Results are large scrollable nodes
+          that fill in when the sweep completes.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap section" id="how">
+    <p class="eyebrow">How it works</p>
+    <h2>Plain steps.</h2>
+    <ol class="steps">
+      <li>
+        <span>01</span>
+        <div>
+          <h3>Enter a lead</h3>
+          <p>Type a username, email, or phone number in the Query node. Pick depth 1 to 3 and press Enter.</p>
+        </div>
+      </li>
+      <li>
+        <span>02</span>
+        <div>
+          <h3>Watch results stream in</h3>
+          <p>Each source adds nodes as it finishes. Coverage counters show how many sources have run.</p>
+        </div>
+      </li>
+      <li>
+        <span>03</span>
+        <div>
+          <h3>Follow the links</h3>
+          <p>Deep Search turns discovered usernames, emails, and domains into new queries, up to the depth you chose.</p>
+        </div>
+      </li>
+      <li>
+        <span>04</span>
+        <div>
+          <h3>Review the finals</h3>
+          <p>The graph tidies itself, then Final Results, Possible Locations, and the Earth hologram fill in.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="wrap section" id="sources">
+    <p class="eyebrow">Sources</p>
+    <h2>Public pages and metadata.</h2>
+    <p class="section-lede">
+      OpenLens ships with a bundled WhatsMyName snapshot and a set of direct source modules.
+      Some sources are existence checks only. The confidence label on each card says how strong the evidence is.
+    </p>
+    <div class="source-grid">
+      <div>
+        <h3>Identity and social</h3>
+        <p>GitHub, GitLab, Hacker News, Bluesky, Mastodon, Steam, Gravatar, Roblox, Reddit, Keybase, DEV, Vimeo, Stack Exchange, and more.</p>
+      </div>
+      <div>
+        <h3>Developer and package</h3>
+        <p>npm, PyPI, Docker Hub, crates.io, Codewars, Modrinth, Speedrun.com, Lichess, and Chess.com.</p>
+      </div>
+      <div>
+        <h3>Domain and metadata</h3>
+        <p>RDAP via IANA bootstrap, DNS over HTTPS, IP lookup, OpenGraph, Twitter card, and JSON-LD metadata.</p>
+      </div>
+      <div>
+        <h3>Aggressive scrapers</h3>
+        <p>TruePeopleSearch, FastPeopleSearch, Whitepages, BreachDirectory, Leak-Lookup, Google Images, TinEye, and anonymous public social page checks.</p>
+      </div>
+    </div>
+    <p class="small">HIBP support exists but needs your own key. The rest of the core search needs no paid API.</p>
+  </section>
+
+  <section class="wrap section" id="privacy">
+    <p class="eyebrow">Privacy and limits</p>
+    <h2>Results are leads.</h2>
+    <div class="privacy-grid">
+      <article>
+        <h3>Stored locally</h3>
+        <p>Queries, findings, and settings live in a SQLite database under your user data directory. There is no OpenLens account server.</p>
+      </article>
+      <article>
+        <h3>Optional AI report</h3>
+        <p>The report feature uses any OpenAI compatible endpoint you configure. Keys are stored locally and sent only to that endpoint.</p>
+      </article>
+      <article>
+        <h3>Evidence first</h3>
+        <p>Every card carries an evidence URL. Generic status code hits are labeled Weak. Metadata enriched hits are labeled Medium.</p>
+      </article>
+      <article>
+        <h3>Honest limits</h3>
+        <p>No paid breach database. No login to social sites. Instagram, X, LinkedIn, and TikTok are checked through public page data or account existence probes.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap section" id="download">
+    <p class="eyebrow">Download</p>
+    <h2>Pick your platform.</h2>
+    <div class="download-grid">
+      <article>
+        <h3>Windows 10 and 11</h3>
+        <p>Use the NSIS installer. Double click it, then launch OpenLens from the Start menu.</p>
+        <button class="button" disabled>Coming soon</button>
+      </article>
+      <article>
+        <h3>CachyOS, Fedora, Linux</h3>
+        <p>Use the AppImage. Mark it executable and run it. For Whisker menu, copy the included desktop file and icon into your user applications folder.</p>
+        <a class="button primary" href="https://github.com/frteddz/openlens/releases/download/v0.1.0/OpenLens_0.1.0_amd64.AppImage">Linux AppImage</a>
+      </article>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer wrap">
+  <div class="brand"><img src="openlens.png" alt=""><span>OpenLens</span></div>
+  <p>Public source research. Matches are leads, not conclusions.</p>
+  <p><a href="terms.html">Terms</a> &nbsp; &copy; <span id="year">2026</span> OpenLens</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

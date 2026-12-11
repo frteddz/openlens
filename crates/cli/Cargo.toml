@@ -1,0 +1,12 @@
+[package]
+name = "openlens-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+openlens-core.workspace = true
+openlens-sources.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

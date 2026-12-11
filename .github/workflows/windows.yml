@@ -1,0 +1,94 @@
+name: Windows build
+
+on:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  TAURI_SKIP_UPDATE_CHECK: "true"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows 10/11 installer
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: crates/app
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install Tauri CLI
+        shell: pwsh
+        run: cargo install tauri-cli --version=2.13.0 --locked
+
+      - name: Verify Windows icon exists
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'icons/icon.ico')) {
+            throw 'icons/icon.ico is missing'
+          }
+          if ((Get-Item 'icons/icon.ico').Length -lt 1024) {
+            throw 'icons/icon.ico looks invalid'
+          }
+
+      - name: Run workspace tests
+        shell: pwsh
+        run: cargo test --workspace
+
+      - name: Build Windows installers
+        shell: pwsh
+        run: cargo tauri build --bundles nsis,msi
+
+      - name: GUI smoke test
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'target/release/openlens-app.exe'
+          if (!(Test-Path $exe)) {
+            throw "Release executable not found: $exe"
+          }
+
+          $process = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 20
+
+          if ($null -eq $process) {
+            throw 'OpenLens process failed to start'
+          }
+
+          if ($process.HasExited) {
+            throw "OpenLens exited during smoke test with code $($process.ExitCode)"
+          }
+
+          Stop-Process -Id $process.Id -Force
+
+      - name: Upload Windows artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openlens-windows
+          if-no-files-found: warn
+          path: |
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/msi/*.msi
+            target/release/openlens-app.exe
+
+      - name: Upload build diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openlens-windows-diagnostics
+          if-no-files-found: ignore
+          path: |
+            target/release/bundle/**/*.log
+            target/debug/**/*.log

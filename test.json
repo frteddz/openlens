@@ -1,0 +1,80 @@
+[
+  {
+    "platform": "spotify",
+    "handle": "teddzfr@gmail.com",
+    "url": "https://spotify.com",
+    "display_name": null,
+    "avatar_url": null,
+    "avatar_hash": null,
+    "bio": "Account exists (signup validation)",
+    "location": null,
+    "website": null,
+    "email": "teddzfr@gmail.com",
+    "followers": null,
+    "following": null,
+    "joined_at": null,
+    "last_active": null,
+    "extra": {},
+    "evidence": [
+      {
+        "source": "spotify",
+        "url": "https://spclient.wg.spotify.com/signup/public/v1/account?validate=1&email=teddzfr%40gmail.com",
+        "snippet": "signup validation reports the email as registered",
+        "observed_at": "2026-12-08T23:52:14.063042043Z"
+      }
+    ],
+    "confidence": "Medium"
+  },
+  {
+    "platform": "twitter",
+    "handle": "teddzfr@gmail.com",
+    "url": "https://x.com",
+    "display_name": null,
+    "avatar_url": null,
+    "avatar_hash": null,
+    "bio": "Account exists (signup availability)",
+    "location": null,
+    "website": null,
+    "email": "teddzfr@gmail.com",
+    "followers": null,
+    "following": null,
+    "joined_at": null,
+    "last_active": null,
+    "extra": {},
+    "evidence": [
+      {
+        "source": "twitter",
+        "url": "https://api.twitter.com/i/users/email_available.json?email=teddzfr%40gmail.com",
+        "snippet": "availability endpoint reports the email as taken",
+        "observed_at": "2026-12-08T23:52:14.096513094Z"
+      }
+    ],
+    "confidence": "Medium"
+  },
+  {
+    "platform": "office365",
+    "handle": "teddzfr@gmail.com",
+    "url": "https://office.com",
+    "display_name": null,
+    "avatar_url": null,
+    "avatar_hash": null,
+    "bio": "Account exists (autodiscover)",
+    "location": null,
+    "website": null,
+    "email": "teddzfr@gmail.com",
+    "followers": null,
+    "following": null,
+    "joined_at": null,
+    "last_active": null,
+    "extra": {},
+    "evidence": [
+      {
+        "source": "office365",
+        "url": "https://outlook.office365.com/autodiscover/autodiscover.json/v1.0/teddzfr@gmail.com?Protocol=Autodiscoverv1",
+        "snippet": "autodiscover resolves a mailbox for this address",
+        "observed_at": "2026-12-08T23:52:15.043832706Z"
+      }
+    ],
+    "confidence": "Medium"
+  }
+]

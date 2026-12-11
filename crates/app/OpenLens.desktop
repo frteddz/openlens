@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OpenLens
+GenericName=OSINT Investigation Workspace
+Comment=Search usernames, emails and phone numbers across public sources
+Exec=openlens-app
+Icon=openlens
+Terminal=false
+Categories=Utility;Network;
+StartupWMClass=app.openlens.desktop
