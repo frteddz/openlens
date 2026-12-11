@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OpenLens</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f3f3f3; --dot: #cdcdcd; --panel: #ffffff; --head: #ebebeb;
+  --line: #d2d2d2; --ink: #111111; --muted: #777777; --edge: #8c8c8c;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="dark"]) {
+    --bg: #121212; --dot: #2c2c2c; --panel: #1b1b1b; --head: #262626;
+    --line: #343434; --ink: #ededed; --muted: #8a8a8a; --edge: #6e6e6e;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121212; --dot: #2c2c2c; --panel: #1b1b1b; --head: #262626;
+  --line: #343434; --ink: #ededed; --muted: #8a8a8a; --edge: #6e6e6e;
+}
+html { height: 100%; scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { margin: 0; height: 100%; display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+.bar { padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.search { width: 100%; max-width: 560px; display: flex; gap: 8px; flex: 1; }
+input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); font: 14px system-ui, sans-serif; outline: none; }
+input:focus { border-color: var(--ink); }
+input::placeholder { color: var(--muted); }
+button { height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--ink); color: var(--bg);
+  font: 600 13px system-ui, sans-serif; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+button.secondary { background: var(--head); color: var(--ink); }
+button.danger { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.toolbar { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+#cv { flex: 1; position: relative; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.5px); background-size: 24px 24px; }
+#cv.panning { cursor: grabbing; }
+#world { position: absolute; left: 0; top: 0; }
+#edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+#edges path { fill: none; stroke: var(--edge); stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .5s ease; }
+#edges path.on { stroke-dashoffset: 0; }
+.node { position: absolute; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .12); opacity: 0; transform: scale(.96); transition: opacity .25s, transform .25s; padding-bottom: 8px; }
+.node.in { opacity: 1; transform: none; }
+.node.collapsed .rows { display: none; }
+.node.collapsed .sock.out { display: none; }
+.node.hidden { display: none !important; }
+.node .avatar { width: 32px; height: 32px; border-radius: 6px; object-fit: cover; border: 1px solid var(--line); background: var(--bg); }
+.head { position: relative; height: 28px; padding: 0 12px; display: flex; align-items: center; font-weight: 600; font-size: 12px;
+  background: var(--head); border-bottom: 1px solid var(--line); border-radius: 7px 7px 0 0; cursor: grab; }
+.head .avatar { margin-right: 8px; }
+.head .collapse { margin-right: 6px; font-size: 10px; cursor: pointer; user-select: none; }
+.rows { padding: 0 12px; }
+.row { height: 22px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; }
+.row span { color: var(--muted); }
+.row b { font: 500 12px ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sock { position: absolute; top: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--edge); }
+.sock.in { left: -6px; } .sock.out { right: -6px; }
+.node.root .sock.in, .node.leaf .sock.out { display: none; }
+.conf-badge { display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: 10px; font-weight: 600; margin-left: 6px; }
+.conf-low { background: #e5e5e5; color: #333; }
+.conf-medium { background: #d9d9d9; color: #333; }
+.conf-high { background: #bfbfbf; color: #333; }
+.toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line);
+  padding: 8px 16px; border-radius: 8px; color: var(--ink); font-size: 12px; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 1000; }
+.toast.show { opacity: 1; }
+.minimap { position: absolute; bottom: 12px; right: 12px; width: 160px; height: 120px; border: 1px solid var(--line);
+  background: var(--panel); border-radius: 8px; overflow: hidden; pointer-events: none; z-index: 100; }
+.minimap canvas { width: 100%; height: 100%; display: block; }
+.panel { position: fixed; top: 0; right: 0; bottom: 0; width: 340px; background: var(--panel); border-left: 1px solid var(--line);
+  box-shadow: -4px 0 18px rgba(0,0,0,.1); transform: translateX(100%); transition: transform .3s; z-index: 1000; display: flex; flex-direction: column; }
+.panel.open { transform: translateX(0); }
+.panel-backdrop { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.3); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 999; }
+.panel-backdrop.show { opacity: 1; pointer-events: auto; }
+.panel-header { padding: 14px 16px; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 13px; color: var(--ink); display: flex; justify-content: space-between; align-items: center; }
+.panel-close { font-size: 18px; cursor: pointer; color: var(--muted); line-height: 1; }
+.panel-content { flex: 1; overflow-y: auto; padding: 12px 16px; font-size: 12px; }
+.panel-section { margin-bottom: 16px; }
+.panel-section-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.panel-item { padding: 8px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+.panel-item:last-child { border-bottom: none; }
+.panel-item label { color: var(--ink); font-weight: 600; }
+.panel-item value { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+.terms { font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; margin-top: auto; }
+.terms a { color: var(--ink); text-decoration: underline; }
+.progress-bar { height: 3px; background: var(--line); flex-shrink: 0; }
+.progress-fill { height: 100%; background: var(--ink); width: 0%; transition: width .3s; }
+@media (prefers-reduced-motion: reduce) { .node, #edges path { transition: none; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="search">
+    <input id="q" type="text" placeholder="Email, username or phone" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search">
+    <button id="go" type="button">Search</button>
+  </div>
+  <div class="toolbar">
+    <button id="theme" class="secondary" type="button" title="Toggle theme">🌓</button>
+    <button id="panel-btn" class="secondary" type="button" title="Panel">☰</button>
+  </div>
+</div>
+<div id="progress" style="padding: 4px 16px; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--line); flex-shrink: 0; display: none;">
+  <div style="display:flex;justify-content:space-between;">
+    <span id="progress-text">Idle</span>
+    <span id="progress-count">0/0</span>
+  </div>
+  <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+</div>
+<div id="cv"><div id="world"><svg id="edges"></svg></div>
+  <div class="minimap"><canvas id="minimap"></canvas></div>
+</div>
+<div class="panel-backdrop" id="backdrop"></div>
+<div class="panel" id="panel">
+  <div class="panel-header">
+    <span>Panel</span>
+    <div class="panel-close" id="panel-close">✕</div>
+  </div>
+  <div class="panel-content">
+    <div class="panel-section">
+      <div class="panel-section-title">History</div>
+      <div id="history-list"></div>
+    </div>
+    <div class="panel-section">
+      <div class="panel-section-title">Export</div>
+      <div class="panel-item"><label>Last results</label><button id="export-json" class="secondary" style="padding:2px 8px;">JSON</button><button id="export-csv" class="secondary" style="padding:2px 8px;">CSV</button></div>
+    </div>
+    <div class="terms">
+      OSINT tool — public sources only. No login, no bypass, no leaked data.<br>
+      Results may be incomplete or inaccurate. Individuals can opt out by contacting their platforms directly.
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var NS = 'http://www.w3.org/2000/svg', W = 220, GX = 80, GY = 22;
+  var cv = document.getElementById('cv'), world = document.getElementById('world'), svg = document.getElementById('edges');
+  var q = document.getElementById('q'), go = document.getElementById('go');
+  var nodes = [], edges = [], pan = { x: 0, y: 0 }, run = 0, z = 1, zScale = 1;
+  var collapsed = new Set(), filters = { foundOnly: false, category: null };
+  var allFindings = [], allIdentities = [];
+  var minimapCanvas = document.getElementById('minimap');
+  var mmCtx = minimapCanvas.getContext('2d');
+  var mmSize = { w: 160, h: 120 };
+  var toastEl = document.getElementById('toast');
+  var progressEl = document.getElementById('progress');
+  var progressText = document.getElementById('progress-text');
+  var progressCount = document.getElementById('progress-count');
+  var progressFill = document.getElementById('progress-fill');
+  var totalChecked = 0, totalFound = 0;
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(function () { toastEl.classList.remove('show'); }, 3000);
+  }
+
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function layout() {
+    var cols = {}, ch = cv.clientHeight;
+    nodes.forEach(function (n) { (cols[n.col] = cols[n.col] || []).push(n); });
+    Object.keys(cols).forEach(function (c) {
+      var list = cols[c].filter(function(n) { return !filters.foundOnly || n.found; });
+      var hs = list.map(function (n) {
+        var rowCount = n.rows ? n.rows.length : 0;
+        return 38 + rowCount * 22;
+      });
+      var total = hs.reduce(function (a, b) { return a + b; }, 0) + GY * (Math.max(0, list.length - 1)), y = Math.max(24, (ch - total) / 2);
+      list.forEach(function (n, i) {
+        n.x = 40 + c * (W + GX);
+        n.y = y;
+        y += hs[i] + GY;
+      });
+    });
+  }
+
+  function drawEdges() {
+    edges.forEach(function (e) {
+      if (!e.el) return;
+      var ai = nodes.indexOf(e.a), bi = nodes.indexOf(e.b);
+      if (ai === -1 || bi === -1) return;
+      if (collapsed.has(ai) || collapsed.has(bi)) {
+        e.el.setAttribute('d', 'M' + (e.a.x + W) + ' ' + (e.a.y + 15) + 'L' + e.b.x + ' ' + (e.b.y + 15));
+        e.el.classList.remove('on');
+      } else {
+        var dx = Math.max(50, Math.abs(e.b.x - (e.a.x + W)) / 2);
+        e.el.setAttribute('d', 'M' + (e.a.x + W) + ' ' + (e.a.y + 15) + 'C' + (e.a.x + dx) + ' ' + (e.a.y + 15) + ' ' + (e.b.x - dx) + ' ' + (e.b.y + 15) + ' ' + e.b.x + ' ' + (e.b.y + 15));
+      }
+    });
+  }
+
+  function applyTransform() {
+    world.style.transform = 'translate(' + pan.x + 'px,' + pan.y + 'px) scale(' + zScale + ')';
+    cv.style.backgroundPosition = (pan.x / zScale) + 'px ' + (pan.y / zScale) + 'px';
+    cv.style.backgroundSize = (24 * zScale) + 'px ' + (24 * zScale) + 'px';
+    drawEdges();
+    drawMinimap();
+  }
+
+  function drawMinimap() {
+    mmCtx.clearRect(0, 0, mmSize.w, mmSize.h);
+    mmCtx.fillStyle = 'var(--dot)';
+    nodes.forEach(function (n) {
+      var x = (n.x + W / 2) / 2000 * mmSize.w;
+      var y = (n.y + 50) / 1500 * mmSize.h;
+      mmCtx.fillRect(x, y, 3, 3);
+    });
+    mmCtx.strokeStyle = 'var(--ink)';
+    mmCtx.lineWidth = 2;
+    mmCtx.strokeRect(0, 0, mmSize.w, mmSize.h);
+  }
+
+  function render() {
+    Array.prototype.slice.call(world.querySelectorAll('.node')).forEach(function (e) { e.remove(); });
+    svg.innerHTML = '';
+    var hasOut = {};
+    edges.forEach(function (e) { hasOut[nodes.indexOf(e.a)] = true; });
+    nodes.forEach(function (n, i) {
+      if (n.col === undefined) return;
+      if (filters.foundOnly && !n.found) return;
+      var d = document.createElement('div');
+      d.className = 'node' + (n.col === 0 ? ' root' : '') + (hasOut[i] ? '' : ' leaf');
+      if (collapsed.has(i)) d.classList.add('collapsed');
+      var rowCount = n.rows ? n.rows.length : 0;
+      var cardHeight = 38 + rowCount * 22;
+      d.style.cssText = 'left:' + n.x + 'px;top:' + n.y + 'px;width:' + W + 'px;height:' + cardHeight + 'px;transform:scale(' + zScale + ')';
+      // Confidence badge
+      var confHtml = '';
+      if (n.confidence) {
+        var cl = n.confidence.toLowerCase();
+        confHtml = '<span class="conf-badge conf-' + cl + '">' + esc(n.confidence) + '</span>';
+      }
+      // Avatar in head
+      var avatarHtml = '';
+      if (n.avatar_url) {
+        avatarHtml = '<img class="avatar" src="' + esc(n.avatar_url) + '" alt="" onerror="this.style.display=\'none\'">';
+      }
+      var headHtml = avatarHtml + '<i class="sock in"></i><span class="collapse">' + (collapsed.has(i) ? '▸' : '▾') + '</span>' +
+        esc(n.title) + confHtml + '<i class="sock out"></i>';
+      d.innerHTML = '<div class="head">' + headHtml + '</div><div class="rows">' +
+        n.rows.map(function (r) { return '<div class="row"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') + '</div>';
+      var head = d.firstChild;
+      head.onpointerdown = function (ev) {
+        ev.stopPropagation(); d.style.zIndex = ++z;
+        var ox = ev.clientX / zScale - pan.x / zScale - n.x, oy = ev.clientY / zScale - pan.y / zScale - n.y;
+        head.setPointerCapture(ev.pointerId);
+        var dragTrack = function (m) {
+          n.x = m.clientX / zScale - pan.x / zScale - ox;
+          n.y = m.clientY / zScale - pan.y / zScale - oy;
+          d.style.left = n.x + 'px'; d.style.top = n.y + 'px';
+          drawEdges();
+        };
+        var dragEnd = function () {
+          head.onpointermove = null; head.onpointerup = null;
+        };
+        head.onpointermove = dragTrack;
+        head.onpointerup = head.onpointercancel = dragEnd;
+      };
+      var collapseBtn = d.querySelector('.collapse');
+      collapseBtn.onclick = function (ev) {
+        ev.stopPropagation();
+        collapsed.has(i) ? collapsed.delete(i) : collapsed.add(i);
+        render();
+      };
+      n.el = d; world.appendChild(d);
+    });
+    edges.forEach(function (e) {
+      e.el = document.createElementNS(NS, 'path');
+      e.el.setAttribute('pathLength', 1);
+      svg.appendChild(e.el);
+    });
+    drawEdges();
+  }
+
+  function addNode(title, rows, col, found, confidence, avatarUrl) {
+    var idx = nodes.length;
+    nodes.push({ col: col, title: title, rows: rows, x: 0, y: 0, found: found, confidence: confidence, avatar_url: avatarUrl, id: idx });
+    return idx;
+  }
+
+  function addEdge(aIdx, bIdx) {
+    edges.push({ a: nodes[aIdx], b: nodes[bIdx] });
+  }
+
+  function clearGraph() {
+    nodes = []; edges = []; collapsed.clear();
+    svg.innerHTML = '';
+    var old = world.querySelectorAll('.node');
+    for (var i = 0; i < old.length; i++) old[i].remove();
+  }
+
+  function updateProgress(checked, found) {
+    totalChecked = checked;
+    totalFound = found;
+    progressEl.style.display = checked > 0 ? 'block' : 'none';
+    progressText.textContent = checked > 0 ? 'Checking platforms…' : 'Idle';
+    progressCount.textContent = found + ' found';
+    if (checked > 0) {
+      var pct = Math.min(100, Math.round((checked / 200) * 100));
+      progressFill.style.width = pct + '%';
+    }
+  }
+
+  function handleEvent(ev) {
+    var data = JSON.parse(ev.payload);
+    if (data.SourceStarted) {
+      totalChecked++;
+      updateProgress(totalChecked, totalFound);
+    } else if (data.Finding) {
+      var p = data.Finding;
+      totalFound++;
+      updateProgress(totalChecked, totalFound);
+
+      var rows = [];
+      if (p.handle) rows.push(['Handle', p.handle]);
+      if (p.url) rows.push(['Profile', p.url]);
+      if (p.display_name) rows.push(['Name', p.display_name]);
+      if (p.bio) rows.push(['Bio', p.bio.substring(0, 100)]);
+      if (p.location) rows.push(['Location', p.location]);
+      if (p.email) rows.push(['Email', p.email]);
+      if (p.joined_at) rows.push(['Joined', p.joined_at]);
+      if (p.last_active) rows.push(['Last active', p.last_active]);
+      if (p.confidence) rows.push(['Confidence', p.confidence]);
+
+      var confLabel = p.confidence ? p.confidence.charAt(0).toUpperCase() + p.confidence.slice(1) : null;
+      var nodeIdx = addNode(p.platform || 'Unknown', rows, 1, true, confLabel, p.avatar_url);
+      allFindings.push(p);
+
+      // Connect to root email/username node if exists
+      var rootIdx = nodes.findIndex(function(n) { return n.col === 0; });
+      if (rootIdx !== -1) addEdge(rootIdx, nodeIdx);
+
+      render();
+    } else if (data.Derived) {
+      var dIdx = addNode('Derived: ' + data.Derived.query, [['Kind', data.Derived.kind], ['Depth', data.Derived.depth]], 1, false);
+      render();
+    } else if (data.Error) {
+      // silently ignore individual source errors
+    } else if (data.Done) {
+      updateProgress(totalChecked, totalFound);
+    }
+  }
+
+  function handleIdentities(payload) {
+    allIdentities = payload.identities || [];
+    allIdentities.forEach(function (id) {
+      var rows = [
+        ['Profiles', id.profiles.length.toString()],
+        ['Score', id.score.toFixed(1)],
+        ['Confidence', id.confidence]
+      ];
+      var idIdx = addNode('Possible identity', rows, 2, true, id.confidence);
+      id.profiles.forEach(function (pk) {
+        var pIdx = nodes.findIndex(function(n) {
+          return n.title && n.rows && n.rows.some(function(r) { return r[0] === 'Handle' && r[1].replace('@', '') === pk.split(':')[1]; });
+        });
+        if (pIdx !== -1) addEdge(pIdx, idIdx);
+      });
+    });
+    layout(); render();
+    toast(allFindings.length + ' result(s) across ' + allIdentities.length + ' identity(ies)');
+  }
+
+  async function search() {
+    var v = q.value.trim(); if (!v) return;
+    var my = ++run;
+    clearGraph();
+    totalChecked = 0; totalFound = 0;
+    updateProgress(0, 0);
+
+    // Root node
+    var kind = v.indexOf('@') > 0 ? 'Email' : (/^[+\d]/.test(v) ? 'Phone' : 'Username');
+    var rootRows = kind === 'Email' ? [['Address', v], ['Domain', v.split('@')[1] || '']] :
+                 kind === 'Phone' ? [['Number', v]] : [['Handle', v]];
+    var rootIdx = addNode(kind, rootRows, 0, true);
+    layout(); render();
+    nodes[rootIdx].el.classList.add('in');
+
+    if (window.__TAURI__) {
+      try {
+        await window.__TAURI__.invoke('start_search', { query: v });
+      } catch (e) {
+        toast('Search failed: ' + e);
+        updateProgress(0, 0);
+      }
+    } else {
+      toast('Tauri API not available');
+      updateProgress(0, 0);
+    }
+  }
+
+  function zoom(delta, center) {
+    var factor = delta > 0 ? 1.1 : 0.9;
+    var newScale = Math.min(Math.max(zScale * factor, 0.5), 3);
+    if (newScale === zScale) return;
+    var cx = center.clientX / zScale - pan.x / zScale;
+    var cy = center.clientY / zScale - pan.y / zScale;
+    zScale = newScale;
+    pan.x = center.clientX / zScale - cx * zScale;
+    pan.y = center.clientY / zScale - cy * zScale;
+    applyTransform();
+  }
+
+  cv.onpointerdown = function (ev) {
+    if (ev.button !== 0) return;
+    var sx = ev.clientX, sy = ev.clientY;
+    var px = pan.x, py = pan.y;
+    cv.classList.add('panning'); cv.setPointerCapture(ev.pointerId);
+    cv.onpointermove = function (m) {
+      pan.x = px + (m.clientX - sx) / zScale;
+      pan.y = py + (m.clientY - sy) / zScale;
+      applyTransform();
+    };
+    cv.onpointerup = cv.onpointercancel = function () {
+      cv.onpointermove = null; cv.onpointerup = null;
+      cv.classList.remove('panning');
+    };
+  };
+
+  cv.onwheel = function (ev) {
+    ev.preventDefault();
+    zoom(-ev.deltaY, ev);
+  };
+
+  go.onclick = search;
+  q.onkeydown = function (e) { if (e.key === 'Enter') search(); };
+
+  document.getElementById('theme').onclick = function () {
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+  };
+
+  var panel = document.getElementById('panel');
+  var backdrop = document.getElementById('backdrop');
+  var panelOpen = false;
+  document.getElementById('panel-btn').onclick = function () { panelOpen = !panelOpen; panel.classList.toggle('open', panelOpen); backdrop.classList.toggle('show', panelOpen); };
+  backdrop.onclick = function () { panelOpen = false; panel.classList.remove('open'); backdrop.classList.remove('show'); };
+  document.getElementById('panel-close').onclick = function () { panelOpen = false; panel.classList.remove('open'); backdrop.classList.remove('show'); };
+
+  if (window.__TAURI__) {
+    window.__TAURI__.event('openlens://event', handleEvent);
+    window.__TAURI__.event('openlens://identities', handleIdentities);
+  }
+
+  q.focus();
+  applyTransform();
+})();
+</script>
+</body>
+</html>

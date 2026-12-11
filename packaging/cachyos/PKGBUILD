@@ -1,0 +1,37 @@
+# CachyOS / Arch package for OpenLens
+# Build from a source tarball with the prefix openlens-0.1.0/
+
+pkgname=openlens
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Desktop OSINT workspace for public source research"
+arch=('x86_64')
+url="https://github.com/teddz/OpenLens"
+license=('MIT')
+depends=('webkit2gtk-4.1' 'gtk3' 'hicolor-icon-theme')
+makedepends=('cargo' 'rust' 'pkgconf' 'webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+
+  export CARGO_HOME="${srcdir}/cargo-home"
+  export RUSTUP_HOME="${srcdir}/rustup-home"
+
+  cargo build --release --locked -p openlens-app
+}
+
+package() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+
+  install -Dm755 "target/release/openlens-app" "${pkgdir}/usr/bin/openlens"
+  install -Dm644 "packaging/openlens.desktop" \
+    "${pkgdir}/usr/share/applications/openlens.desktop"
+  install -Dm644 "Openlens-icon-square-transparent.png" \
+    "${pkgdir}/usr/share/icons/hicolor/512x512/apps/openlens.png"
+  install -Dm644 "README.md" \
+    "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+  install -Dm644 "LICENSE" \
+    "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

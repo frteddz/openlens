@@ -1,0 +1,29 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Tauri generated build artifacts
+crates/app/gen/
+
+# Node and package caches
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# Local environment/credentials
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.pfx
+*.p12
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Editor noise
+.idea/
+.vscode/
+*.swp
